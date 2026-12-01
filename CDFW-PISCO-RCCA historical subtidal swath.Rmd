@@ -490,3 +490,19 @@ ggplot(gpr_kelp_combine, aes(x = year, y = mean_den, color = site)) +
   theme(legend.position = 'none', axis.text.x = element_text(angle = 40, hjust = 1, vjust = 1), axis.ticks.x = element_line(), panel.grid = element_blank()) 
 ```
 
+```{r table of sample sizes}
+
+all_groups_sites_psu_mean |> 
+  select(year, Site, n, source_site) |> 
+  filter(year > 2005) |> 
+  arrange(year) |> 
+  arrange(Site) |> 
+  mutate(year = factor(year)) |> 
+  mutate(Source = str_sub(source_site, 1, 4)) |> 
+  mutate(source_site = NULL) |> 
+  select(Site, year, Source, n) |> 
+  flextable()
+
+
+```
+
