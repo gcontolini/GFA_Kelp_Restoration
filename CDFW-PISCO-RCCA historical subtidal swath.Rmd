@@ -422,6 +422,7 @@ all_groups_sites_psu_mean <- cdfw_pisco_rcca_gfa_psu_mean_den |>
 all_groups_sites_psu_mean |> 
   group_by(year, Site) |> 
   summarise(mean_den = mean(mean_den), sd = mean_den, n = n()) |> 
+  filter(year > 2005) |> 
   ggplot(aes(x = year, y = mean_den, color = Site)) +
   geom_rect(aes(xmin = 2022.5, xmax = Inf, ymin = -Inf, ymax = Inf), fill = 'grey90', show.legend = FALSE, color = NULL) +
   geom_vline(xintercept = 2013, color = 'plum', linewidth = 4) +
@@ -430,7 +431,7 @@ all_groups_sites_psu_mean |>
   geom_line() +
   scale_color_manual(values = viridis) +
   labs(y = bquote(paste('Purple urchin density (# ',~m^-2, ')')), x = 'Year') +
-  scale_x_continuous(breaks = seq(1999, 2025, 1)) +
+  scale_x_continuous(breaks = seq(2006, 2025, 1)) +
   theme_bw() +
   theme(legend.position = c(.09, .76), axis.text.x = element_text(angle = 40, hjust = 1, vjust = 1), axis.ticks.x = element_line(), panel.grid = element_blank()) 
 
@@ -483,7 +484,7 @@ ggplot(gpr_kelp_combine, aes(x = year, y = mean_den, color = site)) +
   geom_point(size = 4, position = position_dodge(0.5)) +
   geom_line(, position = position_dodge(0.5))+
   labs(y = bquote(paste('Bull kelp density (# ',~m^-2, ')')), x = 'Year') +
-  scale_x_continuous(breaks = seq(1999, 2025, 1)) +
+  scale_x_continuous(breaks = seq(2006, 2025, 1)) +
   coord_cartesian(ylim = c(0, 6)) + # prevents the scale from showing the full error bar
   theme_bw() +
   theme(legend.position = 'none', axis.text.x = element_text(angle = 40, hjust = 1, vjust = 1), axis.ticks.x = element_line(), panel.grid = element_blank()) 
