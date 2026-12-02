@@ -251,6 +251,16 @@ pisco_psu_den %>%
   ggtitle('Mean PSU density per year and site PISCO')
 
 # Kelp densities
+## raw
+pisco_kelp_den_raw <- swath_pisco %>% 
+  filter(site == 'SALT_POINT_REFERENCE_5')  %>% # Ref_5 = Ocean Cove. other site options are 'SALT_POINT_MPA_2', 'SALT_POINT_MPA_3', 'SALT_POINT_REFERENCE_1', 'SALT_POINT_REFERENCE_2', 'SALT_POINT_REFERENCE_3', 'SALT_POINT_REFERENCE_4'
+  filter(classcode %in% c('NERLUE', 'LAMREC')) %>% 
+  mutate(density_m2 = count / 60) |> 
+  select(site, year, density_m2) |> 
+  mutate(source = 'PISCO') |> 
+  mutate(site = 'Ocean') # change site name to Ocean bc that's the only site. 
+
+## summarized
 pisco_kelp_den <- swath_pisco %>% 
   filter(site %in% c('SALT_POINT_MPA_2', 'SALT_POINT_MPA_3', 'SALT_POINT_REFERENCE_1', 'SALT_POINT_REFERENCE_2', 'SALT_POINT_REFERENCE_3', 'SALT_POINT_REFERENCE_4', 'SALT_POINT_REFERENCE_5'))  %>% 
   filter(classcode %in% c('NERLUE', 'LAMREC')) %>% 
@@ -493,49 +503,40 @@ all_groups_sites_psu_raw |>
 
 # Repeat with subtidal bull kelp densities
 ```{r repeat figure with subtidal bull kelp densities}
-gfa_kelp_den <- read_csv('gfa_kelp_den.csv')
+gfa_kelp_den_raw <- read_csv('gfa_kelp_den.csv') |> 
+  select(site, year, den_m2_corrected) |> 
+  rename(density_m2 = den_m2_corrected) |> 
+  mutate(source = 'GFA')
 
-pisco_kelp_den
+pisco_kelp_den_raw
+
 # cdfw_den_complete # ah I think they didn't do kelp counts, it was percent cover.
 
-rcca_bullkelp_den <- rcca_algae |> 
+rcca_kelp_den_raw <- rcca_algae |> 
   filter(Classcode == 'Bull Kelp') |> 
   filter(Site %in% c('Fort Ross', 'Gerstle Cove', 'Timber Cove', 'Ocean Cove')) |> 
   mutate(density_m2 = Amount / (Distance*2)) |> 
-  select(Year, Site, density_m2) 
+  rename(year = Year, site = Site) |> 
+  select(site, year, density_m2) |> 
+  mutate(source = 'RCCA') |> 
+  mutate(site = if_else(site %in% c('Timber Cove'), 'Timber', site)) |> 
+  mutate(site = if_else(site %in% c('Ocean Cove'), 'Ocean', site)) |> 
+  mutate(site = if_else(site %in% c('Gerstle Cove'), 'Gerstle', site))
 
-gfa_kelp_combine <- gfa_kelp_den |> 
-  filter(site %in% c('Timber', 'Fort Ross', 'Gerstle', 'Ocean')) |> 
-  select(year, site, den_m2_corrected) |> 
-  rename(density_m2 = den_m2_corrected)
-
-pisco_kelp_combine <- pisco_kelp_den |> 
-  select(year, site, mean_den) |> 
-  filter(site == 'SALT_POINT_REFERENCE_5') |> 
-  mutate(site = 'Ocean') |> 
-  rename(density_m2 = mean_den)
-
-rcca_kelp_combine <- rcca_bullkelp_den |> 
-  rename(year = Year) |> 
-  mutate(site = if_else(Site %in% c('Timber Cove'), 'Timber', Site)) |> 
-  mutate(site = if_else(Site %in% c('Fort Ross Cove'), 'Fort Ross', site)) |> 
-  mutate(site = if_else(Site %in% c('Ocean Cove'), 'Ocean', site)) |> 
-  mutate(site = if_else(Site %in% c('Gerstle Cove'), 'Gerstle', site)) |> 
-  mutate(Site = NULL)
-
-gpr_kelp_combine <- rbind(gfa_kelp_combine, pisco_kelp_combine, rcca_kelp_combine) |> 
+gpr_kelp_combine <- rbind(gfa_kelp_den_raw, pisco_kelp_den_raw, rcca_kelp_den_raw) |> 
   filter(year < 2026) |> 
+  filter(site %in% c('Fort Ross', 'Timber', 'Ocean', 'Gerstle')) |> 
   group_by(year, site) |> 
   summarise(mean_den = mean(density_m2), sd = sd(density_m2), n = n()) |> 
   mutate(se = sd/sqrt(n))
 
 ggplot(gpr_kelp_combine, aes(x = year, y = mean_den, color = site)) +
   geom_rect(aes(xmin = 2022.5, xmax = Inf, ymin = -Inf, ymax = Inf), fill = 'grey90', show.legend = FALSE, color = NULL) +
+  geom_vline(xintercept = 2013, color = 'plum', linewidth = 4) +
   geom_errorbar(aes(ymin = mean_den - se, ymax = mean_den + se, width = 0), position = position_dodge(0.5)) +
   scale_color_manual(values = viridis) +
-  geom_vline(xintercept = 2013, color = 'plum', linewidth = 4) +
   geom_point(size = 4, position = position_dodge(0.5)) +
-  geom_line(, position = position_dodge(0.5))+
+  geom_line(position = position_dodge(0.5))+
   labs(y = bquote(paste('Bull kelp density (# ',~m^-2, ')')), x = 'Year') +
   scale_x_continuous(breaks = seq(2006, 2025, 1)) +
   # coord_cartesian(ylim = c(0, 5)) + # prevents the scale from showing the full error bar
@@ -557,8 +558,18 @@ all_groups_sites_psu_mean |>
   select(Site, year, Source, n) |> 
   flextable()
 
-# Kelp density transects (excludes CDFW transects, which did not observe kelp density but rather percent cover)
+## not grouped by source
+all_groups_sites_psu_raw |> 
+  group_by(year, Site) |> 
+  summarise(mean_den = mean(density_m2), sd = sd(density_m2), n = n()) |> 
+  mutate(se = sd / sqrt(n)) |> 
+  filter(year > 2005) |> 
+  mutate(year = factor(year)) |> 
+  flextable()
 
+# Kelp density transects (excludes CDFW transects, which did not observe kelp density but rather percent cover)
+## raw
+pisco_kelp_den_raw
 
 
 ```
