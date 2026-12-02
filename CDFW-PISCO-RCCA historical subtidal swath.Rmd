@@ -254,8 +254,11 @@ pisco_psu_den %>%
 ## raw
 pisco_kelp_den_raw <- swath_pisco %>% 
   filter(site == 'SALT_POINT_REFERENCE_5')  %>% # Ref_5 = Ocean Cove. other site options are 'SALT_POINT_MPA_2', 'SALT_POINT_MPA_3', 'SALT_POINT_REFERENCE_1', 'SALT_POINT_REFERENCE_2', 'SALT_POINT_REFERENCE_3', 'SALT_POINT_REFERENCE_4'
-  filter(classcode %in% c('NERLUE', 'LAMREC')) %>% 
-  mutate(density_m2 = count / 60) |> 
+  filter(classcode %in% c('NERLUE', 'LAMREC')) %>% # add these densities together since they're considered the same thing.
+  group_by(year, month, day, site, zone, transect) |> 
+  summarise(count_bothspp = sum(count)) |> 
+  ungroup() |> 
+  mutate(density_m2 = count_bothspp / 60) |> 
   select(site, year, density_m2) |> 
   mutate(source = 'PISCO') |> 
   mutate(site = 'Ocean') # change site name to Ocean bc that's the only site. 
@@ -436,7 +439,7 @@ ggplot(cdfw_pisco_rcca_gfa_psu_mean_den, aes(x = year, y = mean_den, color = sou
 ```
 
 # Average psu density of all transects across all groups per year
-```{r}
+```{r mean psu density of all transects across all groups per year}
 # reclassify the site names so it's specific to just our sites of interest. Then just take averages across all data with those sites.
 
 # RCCA just has them regular. cool.
@@ -484,7 +487,7 @@ all_groups_sites_psu_raw |>
   group_by(year, Site) |> 
   summarise(mean_den = mean(density_m2), sd = sd(density_m2), n = n()) |> 
   mutate(se = sd / sqrt(n)) |> 
-  filter(year > 2005) |> 
+  filter(year > 2005 & year < 2026) |> 
   ggplot(aes(x = year, y = mean_den, color = Site)) +
   geom_rect(aes(xmin = 2022.5, xmax = Inf, ymin = -Inf, ymax = Inf), fill = 'grey90', show.legend = FALSE, color = NULL) +
   geom_vline(xintercept = 2013, color = 'plum', linewidth = 4) +
@@ -503,12 +506,14 @@ all_groups_sites_psu_raw |>
 
 # Repeat with subtidal bull kelp densities
 ```{r repeat figure with subtidal bull kelp densities}
-gfa_kelp_den_raw <- read_csv('gfa_kelp_den.csv') |> 
-  select(site, year, den_m2_corrected) |> 
-  rename(density_m2 = den_m2_corrected) |> 
+gfa_kelp_den_raw <- read_csv('gfa_kelp_den.csv') |> # Includes observations of NERLUE, NERLUEJUV, and LAMREC
+  group_by(year, site, transect_ID) |> # sum of densities per transect for all of the observed species, since they are all being pooled as the same thing.
+  summarise(den_m2_allspp = sum(den_m2_corrected)) |> 
+  select(site, year, den_m2_allspp) |> 
+  rename(density_m2 = den_m2_allspp) |> 
   mutate(source = 'GFA')
 
-pisco_kelp_den_raw
+pisco_kelp_den_raw # this includes observations of bull kelp and LAMREC.
 
 # cdfw_den_complete # ah I think they didn't do kelp counts, it was percent cover.
 
@@ -537,7 +542,7 @@ ggplot(gpr_kelp_combine, aes(x = year, y = mean_den, color = site)) +
   scale_color_manual(values = viridis) +
   geom_point(size = 4, position = position_dodge(0.5)) +
   geom_line(position = position_dodge(0.5))+
-  labs(y = bquote(paste('Bull kelp density (# ',~m^-2, ')')), x = 'Year') +
+  labs(y = bquote(paste('Bull kelp and kelp recruit density (# ',~m^-2, ')')), x = 'Year') +
   scale_x_continuous(breaks = seq(2006, 2025, 1)) +
   # coord_cartesian(ylim = c(0, 5)) + # prevents the scale from showing the full error bar
   theme_bw() +
@@ -545,7 +550,6 @@ ggplot(gpr_kelp_combine, aes(x = year, y = mean_den, color = site)) +
 ```
 
 ```{r table of sample sizes}
-
 # Purple urchin transects (includes CDFW transects)
 all_groups_sites_psu_mean |> 
   select(year, Site, n, source_site) |> 
@@ -569,8 +573,17 @@ all_groups_sites_psu_raw |>
 
 # Kelp density transects (excludes CDFW transects, which did not observe kelp density but rather percent cover)
 ## raw
-pisco_kelp_den_raw
+### Remember that there are multiple species codes for the same thing. So you can't just add up all the rows per year/site/source, because there are multiple entries for a single transect if we saw both adults and subadults on the same transect. So I must group by transect number first.
 
+rbind(gfa_kelp_den_raw, pisco_kelp_den_raw, rcca_kelp_den_raw) |> 
+  filter(year < 2026) |> 
+  filter(site %in% c('Fort Ross', 'Timber', 'Ocean', 'Gerstle')) |> 
+  count(site, year, source) |> 
+  mutate(year = factor(year)) |> 
+  select(site, year, source, n) |> 
+  arrange(year) |> 
+  arrange(site) |> 
+  flextable()
 
 ```
 
