@@ -187,32 +187,6 @@ cdfw_den_complete %>%
 #   distinct(SpeciesID)
 ```
 
-```{r summarise CDFW urchin sizes. Not nearly enough data.}
-# Reminder:
-## purple urchins are coded U11
-## red urchins are coded U1
-## sunflower stars are S91
-
-cdfw_psu_sizes <- cdfw_sizes %>% 
-  filter(SpeciesID == 'U11') %>%  # %in% c('U1', 'U11', 'S91')) %>% # MESFRA, STRPUR, PYCHEL
-  # filter(DFW_short_code %in% c('FR', 'TC', 'OC', 'SPnotake')) %>% # need to pool all sites together since there are only 15 size observations from our four study sites.
-  select(DFW_short_code, Year, Month, Day, SpeciesID, Size, Comments) %>% 
-  mutate(size_cm = Size/10) # make size in cm to match other plots
-
-cdfw_psu_sizes_medians <- cdfw_psu_sizes %>% 
-  group_by(Year) %>% 
-  summarise(mean = mean(size_cm), SD = sd(size_cm), median = median(size_cm), n = n()) %>% 
-  mutate(y_pos = median + 0.5)
-
-ggplot(cdfw_psu_sizes, aes(x = Year, y = size_cm)) +
-  geom_boxplot() +
-  geom_text(data = cdfw_psu_sizes_medians, aes(label = median), y = cdfw_psu_sizes_medians$y_pos, parse = TRUE)
-
-# WTF 2018 and 2019 are HUGE. 
-cdfw_psu_sizes %>% filter(DFW_short_code == 'CCout')
-
-```
-
 # PISCO data
 ```{r PISCO PSU densities from sites closest to ours, all historical data}
 # Plot x axis as time and y axis as psu density in m2.

@@ -50,15 +50,18 @@ cdfw_sizes$Year <- factor(cdfw_sizes$Year, levels = unique(cdfw_sizes$Year)[orde
 glimpse(cdfw_sizes) # size is probably in mm. 
 ```
 
-```{r summarize sizes}
-cdfw_psu_sizes <- cdfw_sizes |> 
+```{r psu summarize sizes}
+cdfw_sizes |> 
   filter(SpeciesID == 'U11') |> 
-  filter()
-  select()
+  filter(DFW_short_code  %in% c('TC', 'FR', 'OC', 'SPnotake')) %>% 
+  select(DFW_short_code, Year, Month, Day, SpeciesID, Size) |> 
+  ggplot(aes(x = Year, y = Size, color = DFW_short_code)) +
+  geom_boxplot() 
+  # geom_text(data = cdfw_psu_sizes_medians, aes(label = median), y = cdfw_psu_sizes_medians$y_pos, parse = TRUE)
 
 ```
 
-```{r summarise CDFW urchin sizes. Not nearly enough data.}
+```{r from previous script: summarise CDFW urchin sizes. Not nearly enough data.}
 # Reminder:
 ## purple urchins are coded U11
 ## red urchins are coded U1
