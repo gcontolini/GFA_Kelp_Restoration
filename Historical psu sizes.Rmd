@@ -86,3 +86,25 @@ ggplot(cdfw_psu_sizes, aes(x = Year, y = size_cm)) +
 cdfw_psu_sizes %>% filter(DFW_short_code == 'CCout')
 
 ```
+
+```{r PISCO psu sizes}
+##### PISCO data #####
+# Dataset from: https://data.piscoweb.org/metacatui/view/doi%3A10.6085%2FAA%2FPISCO_kelpforest.1.11. That dataset does not include implicit zeros. You have to ask Dan Malone for it. It's called MLPA_swath_CLEAN.csv.
+swath_pisco <- read_csv('MLPA_swath_CLEAN.csv') # includes implicit zeros. From Dan Malone 2026-06-06
+sites_pisco <- read_csv('PISCO_kelpforest_site_table.1.11.csv')
+sizes_pisco <- read_csv('PISCO_kelpforest_swath.1.11.csv')
+glimpse(sizes_pisco)
+close_sites <- c('SALT_POINT_MPA_2', 'SALT_POINT_MPA_3', 'SALT_POINT_REFERENCE_1', 'SALT_POINT_REFERENCE_2', 'SALT_POINT_REFERENCE_3', 'SALT_POINT_REFERENCE_4', 'SALT_POINT_REFERENCE_5') # these sites are closest to ours. Salt Point Ref 5 is Ocean Cove.
+
+sizes_pisco |> 
+  filter(site %in% close_sites) |> 
+  filter(!is.na(size)) |> 
+  filter(classcode %in% c('STRPURAD', 'STRPURREC')) |> 
+  mutate(year = factor(year)) |> 
+  ggplot(aes(x = year, y = size, fill = site)) + 
+  geom_boxplot() +
+  theme_bw()
+
+```
+
+
