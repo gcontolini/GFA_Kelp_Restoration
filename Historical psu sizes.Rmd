@@ -116,7 +116,6 @@ rcca_invert |>
   filter(Classcode == "Purple Urchin")
 
 # ah ok they didn't size purple urchins.
-
 ```
 
 ```{GFA purple urchin sizes}
@@ -130,14 +129,17 @@ size_sums_purp %>%
   geom_boxplot() +
   facet_wrap('site') +
   scale_y_continuous(limits = c(0, max(size_sums_purp$size_cm)), breaks = seq(0,10,2)) +
-  geom_text(data = size_sums_purp_medians, aes(label = median), y = size_sums_purp_medians$y_pos, parse = TRUE) +
   labs(x = 'Year', y  = 'Diameter (cm)') +
   my_theme +
   theme(strip.background = element_rect(fill = 'mediumpurple1'), strip.text = element_text(size = 20))
 
 # print the flextable showing sample sizes
-size_sums_purp_site_year %>% 
-  flextable() %>% 
-  colformat_double(j = c('mean_diam', 'sd_diam'), digits = 2) %>% 
-  flextable::set_caption("Summary of subtidal purple urchin diameters (cm) at all sites")
+size_sums_purp %>% 
+  filter(year %in% 2021:2025 & site %in% c('Fort Ross', 'Timber', 'Ocean', 'Gerstle')) %>% 
+  dplyr::group_by(site, year) %>% 
+  dplyr::summarise(mean_diam = mean(size_cm, na.rm = T), sd_diam = sd(size_cm, na.rm = T), median_diam = median(size_cm, na.rm = T), n = n()) |> 
+  flextable() |> 
+  colformat_double(j = c('mean_diam', 'sd_diam'), digits = 2)
+# Caption: Summary of subtidal purple urchin diameters (cm) at all sites. Diameter was estimated to the nearest cm by divers.
+
 ```
