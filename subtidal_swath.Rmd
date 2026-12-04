@@ -1051,6 +1051,9 @@ size_sums_purp <- swath_target %>%
 size_sums_purp$year <- factor(size_sums_purp$year, levels = c(2021, 2022, 2023, 2024, 2025, 2026))
 size_sums_purp$site <- factor(size_sums_purp$site, levels = c('Fort Ross', 'Ocean', 'Timber', 'Gerstle', 'Stillwater', 'Shell Beach', 'Pebble Beach'))
 
+# write this to csv for analysis in another script and for manuscript.
+write_csv(size_sums_purp, 'size_sums_purp.csv')
+
 # # Purple urchin diameter histograms, not divided by year
 # ggplot(size_sums_purp, aes(x = size_cm)) +
 #   geom_histogram(binwidth = 1, fill = 'mediumpurple1', color = 'black') +

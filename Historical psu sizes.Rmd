@@ -107,4 +107,37 @@ sizes_pisco |>
 
 ```
 
+```{RCCA psu sizes. Non existant.}
+rcca_invert <- read_csv('RCCA_Invert_California_raw_2025.csv') # 2025 is the download date, not the data date.
+glimpse(rcca_invert)
 
+rcca_invert |> 
+  # filter(!is.na(Size)) |> 
+  filter(Classcode == "Purple Urchin")
+
+# ah ok they didn't size purple urchins.
+
+```
+
+```{GFA purple urchin sizes}
+size_sums_purp <- read_csv('size_sums_purp.csv')
+size_sums_purp$year <- factor(size_sums_purp$year, levels = c(2021, 2022, 2023, 2024, 2025, 2026))
+size_sums_purp$site <- factor(size_sums_purp$site, levels = c('Fort Ross', 'Ocean', 'Timber', 'Gerstle', 'Stillwater', 'Shell Beach', 'Pebble Beach'))
+
+size_sums_purp %>% 
+  filter(year %in% 2021:2025 & site %in% c('Fort Ross', 'Timber', 'Ocean', 'Gerstle')) %>% 
+  ggplot(aes(x = year, y = size_cm)) +
+  geom_boxplot() +
+  facet_wrap('site') +
+  scale_y_continuous(limits = c(0, max(size_sums_purp$size_cm)), breaks = seq(0,10,2)) +
+  geom_text(data = size_sums_purp_medians, aes(label = median), y = size_sums_purp_medians$y_pos, parse = TRUE) +
+  labs(x = 'Year', y  = 'Diameter (cm)') +
+  my_theme +
+  theme(strip.background = element_rect(fill = 'mediumpurple1'), strip.text = element_text(size = 20))
+
+# print the flextable showing sample sizes
+size_sums_purp_site_year %>% 
+  flextable() %>% 
+  colformat_double(j = c('mean_diam', 'sd_diam'), digits = 2) %>% 
+  flextable::set_caption("Summary of subtidal purple urchin diameters (cm) at all sites")
+```
