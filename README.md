@@ -23,7 +23,8 @@ analyses for GFA-GFNMS/CBNMS kelp restoration project
 |UPC_surveys.Rmd|R code|Code for Gina’s analyses of UPC data.|
 |GFNMS UPC data entry (all years) - load_to_R.csv|spreadsheet|Raw UPC data from GFNMS UPC data entry (all years) used in analyses.|
 |UPC_surveys.pdf|report|Knitted PDF report of analyses from the .Rmd of the same name.|
-|CDFW-PISCO historical subtidal swath.Rmd|R code|Analysis combining CDFW and PISCO historical subtidal swath data, especially purple urchin densities. Combines the two datasets for a longer and more complete picture of historical purple urchin densities at our sites. Data sources are shown below.|
+|CDFW-PISCO-RCCA historical subtidal swath.Rmd|R code|Analysis combining CDFW, PISCO, and RCCA historical subtidal swath data, especially purple urchin and kelp densities. Combines the three datasets for a longer and more complete picture of historical densities at our sites. Data sources are shown below.|
+|Historical psu sizes.Rmd|R code|Summary of historical purple sea urchin sizes from multiple sources (CDFW, PISCO, RCCA, GFA)|
 |CDFW subtidal swath.Rmd|R code|DEPRECATED. Analyses of CDFW subtidal swath surveys. Dataset from: https://data.cnra.ca.gov/dataset/kelp-forest-transect-surveys-conducted-along-30x2m-transects-on-rocky-reef-habitats-from-0-60-ft-de I have stopped updating this and I’m using the combined CDFW-PISCO code above.|
 |PISCO historical kelp forest swath.Rmd|R code|DEPRECATED. Analysis of PISCO swath surveys from Metacat:  https://data.piscoweb.org/metacatui/view/doi%3A10.6085%2FAA%2FPISCO_kelpforest.1.11. The dataset including the implicit zeros is different and is called “'MLPA_swath_CLEAN.csv” which I got from the author. I have stopped updating this and I’m using the combined CDFW-PISCO code above.
 |Buoy46031tempdata.Rmd|R code|Analysis of BML buoy 46031 temp data|
