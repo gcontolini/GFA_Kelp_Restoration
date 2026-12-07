@@ -525,7 +525,7 @@ kelp_icon <- readPNG("C:/Users/Gina.Contolini/Documents/GFA_Kelp_Restoration/kel
   scale_color_manual(values = viridis) +
   geom_point(size = 4, position = position_dodge(0.5)) +
   geom_line(position = position_dodge(0.5))+
-  labs(y = bquote(paste('Bull kelp and kelp recruit density (# ',~m^-2, ')')), x = 'Year') +
+  labs(y = bquote(paste('Bull kelp and kelp recruit density (#  ',~m^-2, ')')), x = 'Year') +
   scale_x_continuous(breaks = seq(2006, 2025, 1)) +
   # coord_cartesian(ylim = c(0, 5)) + # prevents the scale from showing the full error bar
   theme_bw() +
