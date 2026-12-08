@@ -3,7 +3,7 @@
 
 ## Instructions for getting started on new machine! ##
 # Change working directory to Documents folder.
-cd "C:\Users\Gina.Contolini\DOcuments"
+cd "C:\Users\Gina.Contolini\Documents"
 # Clone repo
 git clone https://github.com/gcontolini/GFA_Kelp_Restoration.git
 
@@ -11,7 +11,7 @@ git clone https://github.com/gcontolini/GFA_Kelp_Restoration.git
 # Add from remote. 
 git remote add origin https://github.com/gcontolini/GFA_Kelp_Restoration.git
 # open the directory locally
-cd ~/Desktop/GFA_Kelp_Restoration
+cd ~/Documents/GFA_Kelp_Restoration
 # pull from remote 
 git pull 
 # see what files are being tracked
