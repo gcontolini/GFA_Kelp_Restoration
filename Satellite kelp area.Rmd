@@ -21,9 +21,9 @@ library(scales)
 cdfw_planet <- read_csv('CDFWPlanetKelpStudyArea.csv')
 landsat <- read_csv('LandsatKelpStudyArea.csv') |> 
   mutate(dataset = 'Landsat')
+
 cpl <- bind_rows(cdfw_planet, landsat) |>  
   complete(year, dataset) # needed to make the bars the same width (1/3 of full width for each year)
-
 ```
 
 ```{r prelim plots}
