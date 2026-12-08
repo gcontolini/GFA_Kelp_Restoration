@@ -1,0 +1,33 @@
+---
+title: "Satellite Kelp Area"
+subtitle: "By Gina Contolini. Greater Farallones Association, NOAA Affiliate"
+author: "Greater Farallones and Cordell Bank National Marine Sanctuaries"
+date: "Updated on `r Sys.Date()`"
+header-includes:
+- \usepackage{float}
+- \floatplacement{figure}{H}
+output: pdf_document
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = FALSE)
+library(tidyverse)
+```
+
+```{r load data}
+cdfw_planet <- read_csv('CDFWPlanetKelpStudyArea.csv')
+landsat <- read_csv('LandsatKelpStudyArea.csv') |> 
+  mutate(dataset = 'Landsat')
+cpl <- bind_rows(cdfw_planet, landsat)
+
+```
+
+```{r prelim plots}
+ggplot(cpl, aes(x = year, y = kelp_area_m2, color = dataset)) +
+  geom_point() +
+  geom_line() +
+  theme_bw()
+
+```
