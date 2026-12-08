@@ -20,14 +20,18 @@ library(tidyverse)
 cdfw_planet <- read_csv('CDFWPlanetKelpStudyArea.csv')
 landsat <- read_csv('LandsatKelpStudyArea.csv') |> 
   mutate(dataset = 'Landsat')
-cpl <- bind_rows(cdfw_planet, landsat)
+cpl <- bind_rows(cdfw_planet, landsat) |> 
+  complete(year, dataset)
 
 ```
 
 ```{r prelim plots}
-ggplot(cpl, aes(x = year, y = kelp_area_m2, color = dataset)) +
-  geom_point() +
-  geom_line() +
-  theme_bw()
-
+ggplot(cpl, aes(x = year, y = kelp_area_m2, fill = dataset)) +
+  # geom_point(size = 3) +
+  geom_col(position = position_dodge()) +
+  # geom_line() +
+  scale_x_continuous(breaks = seq(1997, 2026, 1)) +
+  scale_y_continuous(expand = c(0,0), limits = c(0, 1800000)) +
+  theme_bw() +
+  theme(axis.text.x = element_text(angle = 40, hjust = 1, vjust = 1)) 
 ```
