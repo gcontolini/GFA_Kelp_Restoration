@@ -164,9 +164,11 @@ dockside %>%
 dockside %>% 
   dplyr::filter(!is.na(wet_weight_g)) %>% 
   dplyr::group_by(site, year, species) %>% 
-  dplyr::summarise(mean_g = mean(wet_weight_g, na.rm = T), sd_g = sd(wet_weight_g, na.rm = T), median_g = median(wet_weight_g, na.rm = T), n = n()) %>% 
+  dplyr::summarise(mean_g = mean(wet_weight_g, na.rm = T), sd_g = sd(wet_weight_g, na.rm = T), median_g = median(wet_weight_g, na.rm = T), n = n())
   flextable() %>% 
-  flextable::set_caption("Summary of dockside purple urchin weights (g)")
+  flextable::set_caption("Summary of dockside urchin weights (g)")
+
+# write.csv(urchin_mass_sum, 'urchin_mass_sum.csv')
 
 # Boxplot of purple urchin diameters over years
 ggplot(docksidep[-which(docksidep$site == 'fort_ross_kelp_bed'),], aes(x = site, y = diameter_mm, fill = year)) +
