@@ -781,6 +781,22 @@ swath_target_den %>%
   geom_point(size = 4, position = position_dodge(.2)) +
   scale_y_continuous(limits = c(0,9), breaks = 0:9) +
   theme_bw() + theme(axis.text = element_text(size = 12), axis.title = element_text(size = 14), panel.grid.major.x = element_blank(), panel.grid.minor.y = element_blank(), axis.text.x = element_text(angle = 40, hjust = 1), strip.text = element_text(size = 20))
+
+# Manuscript sites only
+swath_target_den %>%
+  filter(site %in% c('Fort Ross', 'Timber', 'Ocean', 'Gerstle')) |> 
+  filter(year %in% c('2021', '2022', '2023', '2024', '2025')) |> 
+  count(year, site, survey_type, transect_ID) %>% 
+  count(year, site, survey_type)  %>% 
+  pivot_wider(names_from = survey_type, values_from = n) |> 
+  rowwise() |> 
+  mutate(KELPURs = sum(c_across(KELPUR:`KELPUR-GFA`), na.rm = TRUE)) |> 
+  mutate(KELPUR = NULL) |> 
+  mutate(`KELPUR-GFA` = NULL) |> 
+  rename(KELPUR = KELPURs) |> 
+  replace_na(list(AbU = 0, algae_swath = 0, invert_swath = 0, URCHIN = 0)) |> 
+  flextable() %>% 
+  flextable::set_caption("Number of survey types completed by month and site") # I can't figure out how to alphabetize the survey_types. Seems pretty basic but is very broken. 
 ```
 
 # Purple urchin analyses
