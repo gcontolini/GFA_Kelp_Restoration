@@ -956,6 +956,41 @@ medianpsu %>%
   flextable() %>% 
   colformat_double(j = c('median', 'min', 'max','mean', 'sd'), digits = 2) %>% 
   flextable::set_caption("Summary of purple urchin densities in number per meter squared at all sites.")
+```
+
+```{r KELUPR after surveys only.}
+#table
+swath_target_den_purp_select |> 
+  filter(!(year == 2023 & month == 8 & site == 'Fort Ross')) |> 
+  filter(!(year == 2024 & month %in% c(5,7) & site == 'Fort Ross')) |> 
+  filter(!(year == 2025 & month %in% c(5, 8, 9) & site == 'Fort Ross')) |> 
+  filter(!(year == 2025 & month == 7 & site == 'Ocean')) |> 
+  filter(!(year == 2025 & month %in% c(5, 6, 9) & site == 'Timber')) |> 
+  group_by(year, month, site) |> 
+  summarise(mean_den = mean(den_m2_corrected), sd_den = sd(den_m2_corrected), median_den = median(den_m2_corrected), n = n()) |> 
+  flextable()
+
+#figure
+swath_target_den_purp_select |> 
+  filter(!(year == 2023 & month == 8 & site == 'Fort Ross')) |> 
+  filter(!(year == 2024 & month %in% c(5,7) & site == 'Fort Ross')) |> 
+  filter(!(year == 2025 & month %in% c(5, 8, 9) & site == 'Fort Ross')) |> 
+  filter(!(year == 2025 & month == 7 & site == 'Ocean')) |> 
+  filter(!(year == 2025 & month %in% c(5, 6, 9) & site == 'Timber')) |> 
+  ggplot(aes(x = year, y = den_m2_corrected)) +
+  facet_wrap(~site) +
+  geom_boxplot() +
+  ggtitle('KELPUR after psu densities')
+
+# when were the latest surveys each year/site?
+## 2021 FRC & TC: 9
+## 2022 FRC & TC: 9
+## 2023 FRC & TC: 10
+### 2024 OC: 8
+### 2024 FRC, TC, GC: 9
+### 2025 GC: 9
+### 2025 FRC, TC, OC: 10 
+  
 
 ```
 
