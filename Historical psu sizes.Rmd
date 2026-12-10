@@ -107,7 +107,7 @@ sizes_pisco |>
 
 ```
 
-```{RCCA psu sizes. Non existant.}
+```{r RCCA psu sizes; nonexistent}
 rcca_invert <- read_csv('RCCA_Invert_California_raw_2025.csv') # 2025 is the download date, not the data date.
 glimpse(rcca_invert)
 
@@ -118,7 +118,7 @@ rcca_invert |>
 # ah ok they didn't size purple urchins.
 ```
 
-```{GFA purple urchin sizes}
+```{r GFA purple urchin sizes}
 size_sums_purp <- read_csv('size_sums_purp.csv')
 size_sums_purp$year <- factor(size_sums_purp$year, levels = c(2021, 2022, 2023, 2024, 2025, 2026))
 size_sums_purp$site <- factor(size_sums_purp$site, levels = c('Fort Ross', 'Ocean', 'Timber', 'Gerstle', 'Stillwater', 'Shell Beach', 'Pebble Beach'))
