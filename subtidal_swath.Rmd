@@ -985,10 +985,6 @@ kelpur_after_psu_den |>
   select(!c(median_den, mean_g)) |> 
   flextable() |> 
   colformat_double(j = c('mean_den', 'sd_den', 'est_biomass'), digits = 2) 
-<<<<<<< HEAD
-=======
-
->>>>>>> 0a5d231cba1ac01bde6bfa4451f273fb11d0cd91
 
 #figure
 kelpur_after_psu_den |> 
