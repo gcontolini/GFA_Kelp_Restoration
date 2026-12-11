@@ -96,6 +96,7 @@ sizes_pisco <- read_csv('PISCO_kelpforest_swath.1.11.csv')
 glimpse(sizes_pisco)
 close_sites <- c('SALT_POINT_MPA_2', 'SALT_POINT_MPA_3', 'SALT_POINT_REFERENCE_1', 'SALT_POINT_REFERENCE_2', 'SALT_POINT_REFERENCE_3', 'SALT_POINT_REFERENCE_4', 'SALT_POINT_REFERENCE_5') # these sites are closest to ours. Salt Point Ref 5 is Ocean Cove.
 
+# boxplots of sizes per site and year
 sizes_pisco |> 
   filter(site %in% close_sites) |> 
   filter(!is.na(size)) |> 
@@ -105,9 +106,32 @@ sizes_pisco |>
   geom_boxplot() +
   theme_bw()
 
+# calculate proportion of urchins over 2 cm.
+# for each year-site, how many urchins were there total? then how many over 2 cm?
+psu_size_tot_n_pisco <- sizes_pisco |> 
+  filter(site %in% close_sites) |> 
+  filter(!is.na(size)) |> 
+  filter(classcode %in% c('STRPURAD', 'STRPURREC')) |> 
+  mutate(year = factor(year)) |> 
+  select(year, site, count, size) |> 
+  group_by(site, year) |> 
+  summarise(tot_n = sum(count))
+
+psu_size_over2_n_pisco <- sizes_pisco |> 
+  filter(site %in% close_sites) |> 
+  filter(!is.na(size)) |> 
+  filter(classcode == 'STRPURAD') |> # these are always over 2 cm
+  mutate(year = factor(year)) |> 
+  select(year, site, count, size) |> 
+  group_by(site, year) |> 
+  summarise(over2_n = sum(count))
+
+prop_over_2_sum_pisco <- full_join(psu_size_tot_n_pisco, psu_size_over2_n_pisco) |> 
+  mutate(prop_over_2 = over2_n / tot_n)
+
 ```
 
-```{r RCCA psu sizes; nonexistent}
+```{r RCCA psu sizes; need additional dataset}
 rcca_invert <- read_csv('RCCA_Invert_California_raw_2025.csv') # 2025 is the download date, not the data date.
 glimpse(rcca_invert)
 
@@ -115,7 +139,7 @@ rcca_invert |>
   # filter(!is.na(Size)) |> 
   filter(Classcode == "Purple Urchin")
 
-# ah ok they didn't size purple urchins.
+# They sized urchins in a different dataset.
 ```
 
 ```{r GFA purple urchin sizes}
@@ -142,4 +166,35 @@ size_sums_purp %>%
   colformat_double(j = c('mean_diam', 'sd_diam'), digits = 2)
 # Caption: Summary of subtidal purple urchin diameters (cm) at all sites. Diameter was estimated to the nearest cm by divers.
 
+## Proportion of GFA urchins greater than 2 cm.
+psu_size_tot_n_gfa <- size_sums_purp %>% 
+  filter(year %in% 2021:2025 & site %in% c('Fort Ross', 'Timber', 'Ocean', 'Gerstle')) %>% 
+  group_by(site, year) |> 
+  summarise(n_tot = n())
+
+psu_size_over2_n_gfa <- size_sums_purp |> 
+  filter(year %in% 2021:2025 & site %in% c('Fort Ross', 'Timber', 'Ocean', 'Gerstle')) %>% 
+  filter(size_cm > 2) |> 
+  group_by(site, year) |> 
+  summarise(n_over_2 = n())
+
+prop_over_2_sum_gfa <- full_join(psu_size_tot_n_gfa, psu_size_over2_n_gfa) |> 
+  mutate(prop_over_2 = n_over_2 / n_tot)
+
+# I need to multiply the proportion over 2 by the total mean density to recalculate density of urchins over 2 cm. 
+
+
+
+```
+
+```{r CDFW purple urchin sizes; not enough data}
+cdfw_sizes <- read_csv("N_Coast_KelpForestSurveys_Observed_Species_SIZES_v5_20251210.csv")
+cdfw_sizes$Year <- factor(cdfw_sizes$Year, levels = unique(cdfw_sizes$Year)[order(unique(cdfw_sizes$Year))])
+cdfw_sizes |> 
+  rename(site = DFW_short_code) |> 
+  filter(site %in% c('TC', 'FR', 'OC', 'SPnotake')) |>
+  filter(SpeciesID == 'U11') |> 
+  select(site, Year, Size)
+
+# not enough data. Only 15 urchins sized at all our sites all years. 
 ```
