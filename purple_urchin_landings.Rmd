@@ -102,8 +102,11 @@ landings <-
 ) %>% 
   mutate(collection_date = ymd(collection_date)) %>% 
   mutate(landing_date = ymd(landing_date)) %>% 
-  mutate(year = year(collection_date)) %>% # make a year column
-  mutate(month = month(collection_date)) # make a month column
+  separate_wider_delim(cols = collection_date, delim = "-", names = c('year', 'month', 'day'), cols_remove = FALSE) |> 
+  mutate(across(c(year, month, day), as.numeric)) |> # this makes all those cols numeric 
+  mutate(year_num = year, month_num = month) # create separate variables for numeric date
+  # mutate(year = lubridate::year(collection_date)) %>% # make a year column
+  # mutate(month = lubridate::month(collection_date)) # make a month column # this was malfunctioning, so I'm not using it anymore
   # The warning message about parsing is because I wrote "see above" so much. Ignore it.
 
 # Change factor names for prettiness
@@ -213,14 +216,41 @@ site_lbs_sum %>%
   colformat_double(j = c(4, 5, 6), digits = 0)
 
 ## Fort Ross and Timber only for manuscript.
-landings_ms_sum <- site_lbs_sum %>%
-  filter(site %in% c('Fort Ross', 'Timber'), year %in% 2023:2025) %>% 
-  select(year, site, total_landings_lbs, days, approx_no_urchins)
-
-flextable(landings_ms_sum) %>%
-  labelizor(part = "header", labels = c("site" = "Site", "year" = "Year", 'total_landings_lbs' = 'Landings (lbs)', 'days' = 'Diver days', 'approx_no_urchins' = 'Approx. no. urchins')) %>% 
+landings|> 
+  summarize(
+      min_depth = min(min_depth_ft, na.rm = T)
+    , max_depth = max(max_depth_ft, na.rm = T)
+    , earliest_month = min(month_num, na.rm = T)
+    , latest_month = max(month_num, na.rm = T)
+    , min_bot_time = min(tot_bottom_hrs, na.rm = T)
+    , max_bot_time = max(tot_bottom_hrs, na.rm = T)
+    , min_lbs = min(lbs_urchins, na.rm = T)
+    , max_lbs = max(lbs_urchins, na.rm = T)
+    , mean_lbs = mean(lbs_urchins, na.rm = T)
+    , sd_lbs = sd(lbs_urchins, na.rm = T)
+    )
+#Table of diver effort
+landings %>%
+  filter(site %in% c('Fort Ross', 'Timber', 'Ocean'), year %in% 2023:2025) %>% 
+  group_by(site, year) |> 
+  summarize(
+      min_depth_ft = min(min_depth_ft, na.rm = T)
+    , max_depth_ft = max(max_depth_ft, na.rm = T)
+    , earliest_month = min(month_num, na.rm = T)
+    , latest_month = max(month_num, na.rm = T)
+    , min_bot_time = min(tot_bottom_hrs, na.rm = T)
+    , max_bot_time = max(tot_bottom_hrs, na.rm = T)
+    , tot_lbs = sum(lbs_urchins, na.rm = T)
+    , min_lbs = min(lbs_urchins, na.rm = T)
+    , max_lbs = max(lbs_urchins, na.rm = T)
+    , mean_lbs = mean(lbs_urchins, na.rm = T)
+    , sd_lbs = sd(lbs_urchins, na.rm = T)
+    # , n_days = n()
+    ) |> 
+  flextable() |> 
+  # labelizor(part = "header", labels = c("site" = "Site", "year" = "Year", 'total_landings_lbs' = 'Landings (lbs)', 'days' = 'Diver days', 'approx_no_urchins' = 'Approx. no. urchins')) %>% 
   # flextable::set_caption("Landings and effort per site per year") %>% 
-  colformat_double(j = c(4, 5), digits = 0)
+  colformat_double(j = c(8, 11, 12, 13), digits = 2)
 
 ### Fort Ross and Timber only CPUE calculations
 
