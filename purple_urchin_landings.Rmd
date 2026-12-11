@@ -251,7 +251,6 @@ landings %>%
   # labelizor(part = "header", labels = c("site" = "Site", "year" = "Year", 'total_landings_lbs' = 'Landings (lbs)', 'days' = 'Diver days', 'approx_no_urchins' = 'Approx. no. urchins')) %>% 
   # flextable::set_caption("Landings and effort per site per year") %>% 
   colformat_double(j = c(8, 11, 12, 13), digits = 2)
-
 ### Fort Ross and Timber only CPUE calculations
 
 cpue <- landings_ms_sum %>% 
