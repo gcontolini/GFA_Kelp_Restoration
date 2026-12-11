@@ -960,23 +960,35 @@ medianpsu %>%
 
 ```{r KELUPR after surveys only.}
 #table
-swath_target_den_purp_select |> 
+kelpur_after_psu_den <- swath_target_den_purp_select |> 
   filter(!(year == 2023 & month == 8 & site == 'Fort Ross')) |> 
   filter(!(year == 2024 & month %in% c(5,7) & site == 'Fort Ross')) |> 
   filter(!(year == 2025 & month %in% c(5, 8, 9) & site == 'Fort Ross')) |> 
   filter(!(year == 2025 & month == 7 & site == 'Ocean')) |> 
-  filter(!(year == 2025 & month %in% c(5, 6, 9) & site == 'Timber')) |> 
-  group_by(year, month, site) |> 
-  summarise(mean_den = mean(den_m2_corrected), sd_den = sd(den_m2_corrected), median_den = median(den_m2_corrected), n = n()) |> 
-  flextable()
+  filter(!(year == 2025 & month %in% c(5, 6, 9) & site == 'Timber')) 
+
+# add urchin biomass.
+psu_mass_sum <- read_csv('urchin_mass_sum.csv') |> # from dockside_urchins.Rmd script
+  filter(species == 'purple') |> 
+  filter(!site == 'fort_ross_kelp_bed') |> 
+  mutate(species = NULL) |> 
+  select(site, year, mean_g) |> 
+  mutate(year = factor(year)) 
+psu_mass_sum$site[which(psu_mass_sum$site == 'ocean')] = 'Ocean' # change site to capital
+
+kelpur_after_psu_den |> 
+ group_by(year, site) |> 
+  filter(year %in% c(2023, 2024, 2025)) |> 
+  summarise(mean_den = mean(den_m2_corrected), sd_den = sd(den_m2_corrected), median_den = median(den_m2_corrected), n = n()) |>
+  left_join(psu_mass_sum) |> 
+  mutate(est_biomass = mean_den * mean_g) |> 
+  select(!c(median_den, mean_g)) |> 
+  flextable() |> 
+  colformat_double(j = c('mean_den', 'sd_den', 'est_biomass'), digits = 2) 
+
 
 #figure
-swath_target_den_purp_select |> 
-  filter(!(year == 2023 & month == 8 & site == 'Fort Ross')) |> 
-  filter(!(year == 2024 & month %in% c(5,7) & site == 'Fort Ross')) |> 
-  filter(!(year == 2025 & month %in% c(5, 8, 9) & site == 'Fort Ross')) |> 
-  filter(!(year == 2025 & month == 7 & site == 'Ocean')) |> 
-  filter(!(year == 2025 & month %in% c(5, 6, 9) & site == 'Timber')) |> 
+kelpur_after_psu_den |> 
   ggplot(aes(x = year, y = den_m2_corrected)) +
   facet_wrap(~site) +
   geom_boxplot() +
