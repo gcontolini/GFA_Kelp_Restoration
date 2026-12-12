@@ -98,7 +98,7 @@ close_sites <- c('SALT_POINT_MPA_2', 'SALT_POINT_MPA_3', 'SALT_POINT_REFERENCE_1
 
 # boxplots of sizes per site and year
 sizes_pisco |> 
-  filter(site %in% close_sites) |> 
+  filter(site == 'SALT_POINT_REFERENCE_5') |> 
   filter(!is.na(size)) |> 
   filter(classcode %in% c('STRPURAD', 'STRPURREC')) |> 
   mutate(year = factor(year)) |> 
@@ -109,7 +109,7 @@ sizes_pisco |>
 # calculate proportion of urchins over 2 cm.
 # for each year-site, how many urchins were there total? then how many over 2 cm?
 psu_size_tot_n_pisco <- sizes_pisco |> 
-  filter(site %in% close_sites) |> 
+  filter(site == 'SALT_POINT_REFERENCE_5') |> 
   filter(!is.na(size)) |> 
   filter(classcode %in% c('STRPURAD', 'STRPURREC')) |> 
   mutate(year = factor(year)) |> 
@@ -118,7 +118,7 @@ psu_size_tot_n_pisco <- sizes_pisco |>
   summarise(tot_n = sum(count))
 
 psu_size_over2_n_pisco <- sizes_pisco |> 
-  filter(site %in% close_sites) |> 
+  filter(site == 'SALT_POINT_REFERENCE_5') |> 
   filter(!is.na(size)) |> 
   filter(classcode == 'STRPURAD') |> # these are always over 2 cm
   mutate(year = factor(year)) |> 
@@ -127,7 +127,12 @@ psu_size_over2_n_pisco <- sizes_pisco |>
   summarise(over2_n = sum(count))
 
 prop_over_2_sum_pisco <- full_join(psu_size_tot_n_pisco, psu_size_over2_n_pisco) |> 
-  mutate(prop_over_2 = over2_n / tot_n)
+  mutate(prop_over_2 = over2_n / tot_n) |> 
+  mutate(source = 'PISCO') |> 
+  select(site, year, prop_over_2, source)
+# Only 2017, 2018, and 2024 have size data, but 2010 and 2011 also have density data. So there are two years without size data.
+
+write_csv(prop_over_2_sum_pisco, 'prop_over_2_sum_pisco.csv')
 
 ```
 
@@ -154,7 +159,7 @@ size_sums_purp %>%
   facet_wrap('site') +
   scale_y_continuous(limits = c(0, max(size_sums_purp$size_cm)), breaks = seq(0,10,2)) +
   labs(x = 'Year', y  = 'Diameter (cm)') +
-  my_theme +
+  # my_theme +
   theme(strip.background = element_rect(fill = 'mediumpurple1'), strip.text = element_text(size = 20))
 
 # print the flextable showing sample sizes
@@ -179,12 +184,12 @@ psu_size_over2_n_gfa <- size_sums_purp |>
   summarise(n_over_2 = n())
 
 prop_over_2_sum_gfa <- full_join(psu_size_tot_n_gfa, psu_size_over2_n_gfa) |> 
-  mutate(prop_over_2 = n_over_2 / n_tot)
+  mutate(prop_over_2 = n_over_2 / n_tot) |> 
+  mutate(source = 'GFA') |> 
+  select(year, site, prop_over_2, source)
 
+write_csv(prop_over_2_sum_gfa, 'prop_over_2_sum_gfa.csv')
 # I need to multiply the proportion over 2 by the total mean density to recalculate density of urchins over 2 cm. 
-
-
-
 ```
 
 ```{r CDFW purple urchin sizes; not enough data}
@@ -194,7 +199,8 @@ cdfw_sizes |>
   rename(site = DFW_short_code) |> 
   filter(site %in% c('TC', 'FR', 'OC', 'SPnotake')) |>
   filter(SpeciesID == 'U11') |> 
-  select(site, Year, Size)
+  select(site, Survey_Num, SurveyDate, Size)
 
-# not enough data. Only 15 urchins sized at all our sites all years. 
+# not enough data. Only 15 urchins sized at all our sites all years.  9 at Fort Ross on 16 May 2004; 1 at Fort Ross on 13 Sep 2006; 1 at Fort Ross on 17 Sep 1999; and 4 at Ocean on 3 Aug 2010.
+
 ```
