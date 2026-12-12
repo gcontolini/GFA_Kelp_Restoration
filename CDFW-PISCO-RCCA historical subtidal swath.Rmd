@@ -486,6 +486,91 @@ psu_icon <- readPNG("C:/Users/Gina.Contolini/Documents/GFA_Kelp_Restoration/psu_
 # Could display site-specific where it exists. So everything but PISCO has that I think!
 ```
 
+```{r same as above but scaling to proportion of urchins over 2 cm}
+## Using proportion for the whole year at each site.
+## Next step is probably to scale each individual transect to the proportion over 2 so I can get error bars.
+# all_groups_sites_psu_raw
+# combine summarized data.
+all_groups_sites_psu_mean <- cdfw_pisco_rcca_gfa_psu_mean_den |> 
+  select(!year_factor) |> 
+  filter(site %in% c('TC',          'FR',         'OC',        'SPnotake', # CDFW sites
+                     'Timber Cove', 'Fort Ross', 'Ocean Cove', 'Gerstle Cove', #RCCA
+                     'Timber',      'Fort Ross', 'Ocean',      'Gerstle', # GFA
+                     'SALT_POINT_REFERENCE_5')) |> #ref 5 is only PISCO site actually one of our sites
+  mutate(Site = if_else(site %in% c('TC', 'Timber Cove'), 'Timber', site)) |> 
+  mutate(Site = if_else(site %in% c('OC', 'Ocean Cove', 'SALT_POINT_REFERENCE_5'), 'Ocean', Site)) |> 
+  mutate(Site = if_else(site %in% c('SPnotake', 'Gerstle Cove'), 'Gerstle', Site)) |> 
+  mutate(Site = if_else(site %in% c('FR'), 'Fort Ross', Site))
+
+pisco_over_2 <- read_csv('prop_over_2_sum_pisco.csv') |> 
+  mutate(Site = 'Ocean') |> 
+  mutate(site = NULL)
+gfa_over_2 <-    read_csv('prop_over_2_sum_gfa.csv') |> 
+  rename(Site = site)
+pisco_gfa_over_2 <- full_join(pisco_over_2, gfa_over_2)
+all_groups_psu_mean <- all_groups_sites_psu_mean |> 
+  select(year, Site, mean_den, sd, se, source)
+
+all_groups_psu_over2 <- left_join(all_groups_psu_mean, pisco_gfa_over_2) |> 
+  mutate(mean_den_over_2 = if_else(!is.na(prop_over_2), mean_den * prop_over_2, mean_den)
+  )
+ # all_groups_psu_over2 |> filter(!is.na(prop_over_2)) #check that it worked.
+all_groups_psu_over2_sum <- all_groups_psu_over2 |> 
+  group_by(year, Site) |> 
+  summarise(mean_den_over_2 = mean(mean_den_over_2), n = n())
+
+# Figure showing how proportion over 2 changed
+pisco_gfa_over_2 |> 
+  mutate(site_source = paste(Site, source, sep = "_")) |> 
+  ggplot(aes(x = year, y = prop_over_2, color = site_source)) +
+  geom_point(size = 3) +
+  geom_line() +
+  scale_x_continuous(breaks = seq(2017, 2025, 1)) +
+  theme_bw()
+
+# make demo prelim figure
+psu_icon <- readPNG("C:/Users/Gina.Contolini/Documents/GFA_Kelp_Restoration/psu_icon.png", native = TRUE)
+
+all_groups_psu_over2_sum |> 
+  filter(year > 2005 & year < 2026) |> 
+  ggplot(aes(x = year, y = mean_den_over_2, color = Site)) +
+  geom_rect(aes(xmin = 2022.5, xmax = Inf, ymin = -Inf, ymax = Inf), fill = 'grey90', show.legend = FALSE, color = NULL) +
+  geom_vline(xintercept = 2013, color = 'plum', linewidth = 4) + 
+  geom_point(size = 4, position = position_dodge(0.5)) +
+  geom_line(position = position_dodge(0.5)) +
+  scale_color_manual(values = viridis) +
+  labs(y = bquote(paste('Purple urchin density (# ',~m^-2, ')')), x = ' ') +
+  scale_x_continuous(breaks = seq(2006, 2025, 1)) +
+  theme_bw() +
+  theme(legend.position = c(.09, .70), axis.text.x = element_text(angle = 40, hjust = 1, vjust = 1), axis.ticks.x = element_line(), panel.grid = element_blank()) +
+  inset_element(p = psu_icon, left = 0.7,bottom = 0.7, right = 0.52, top = 0.95)
+ 
+
+# plot using raw data and SEs.
+(psu_den_plot <- 
+  all_groups_sites_psu_raw |> 
+  group_by(year, Site) |> 
+  summarise(mean_den = mean(density_m2), sd = sd(density_m2), n = n()) |> 
+  mutate(se = sd / sqrt(n)) |> 
+  filter(year > 2005 & year < 2026) |> 
+  ggplot(aes(x = year, y = mean_den, color = Site)) +
+  geom_rect(aes(xmin = 2022.5, xmax = Inf, ymin = -Inf, ymax = Inf), fill = 'grey90', show.legend = FALSE, color = NULL) +
+  geom_vline(xintercept = 2013, color = 'plum', linewidth = 4) +
+  geom_errorbar(aes(ymin = mean_den - se, ymax = mean_den + se, width = 0), alpha = 0.5, position = position_dodge(0.5)) +
+  geom_point(size = 4, position = position_dodge(0.5)) +
+  geom_line() +
+  scale_color_manual(values = viridis) +
+  labs(y = bquote(paste('Purple urchin density (# ',~m^-2, ')')), x = ' ') +
+  scale_x_continuous(breaks = seq(2006, 2025, 1)) +
+  theme_bw() +
+  theme(legend.position = c(.09, .70), axis.text.x = element_text(angle = 40, hjust = 1, vjust = 1), axis.ticks.x = element_line(), panel.grid = element_blank()) +
+  inset_element(p = psu_icon, left = 0.7,bottom = 0.7, right = 0.52, top = 0.95)
+)
+
+# How to display site specific data when the historical data doesn't have that?
+# Could display site-specific where it exists. So everything but PISCO has that I think!
+```
+
 # Repeat with subtidal bull kelp densities
 ```{r repeat figure with subtidal bull kelp densities}
 gfa_kelp_den_raw <- read_csv('gfa_kelp_den.csv') |> # Includes observations of NERLUE, NERLUEJUV, and LAMREC
