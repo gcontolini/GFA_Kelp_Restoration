@@ -153,7 +153,7 @@ cdfw_den_complete %>%
 cdfw_psu_den_raw <- cdfw_den_complete |> 
   filter(!year == 2017) |> # Shelby says they did not survey for urchins in 2017
   filter(SpeciesID == 'U11') |> 
-  select(year, site, density_m2) |> 
+  # select(year, site, density_m2) |> 
   mutate(source = 'CDFW')
 
 cdfw_den_complete %>% 
@@ -322,14 +322,18 @@ psu_over2ratio_pisco <- full_join(psu_tot_sized_pisco, psu_over2_pisco) |>
 # Six transects in each year have urchin sizing. Which transects?
 # calculate proportion of urchins > 2 cm per transect.
 
-psu_pisco_count_prop2 <- swath_pisco %>% # years 2010 and 2011 won't have size info. Just 17, 18, and 24.
+psu_den_prop2_pisco <- swath_pisco %>% # years 2010 and 2011 won't have size info. Just 17, 18, and 24.
   filter(site == 'SALT_POINT_REFERENCE_5')  %>% 
   filter(str_detect(classcode, 'STRPUR')) |> 
   filter(LOOKEDFOR == 'yes') |> 
   select(year, month, day, zone, transect, count) |> 
   left_join(psu_over2ratio_pisco) |> 
-  mutate(density_m2 = count / 60) |> 
-  mutate(density_over2_m2 = density_m2 * prop_over_2)
+  mutate(den_m2 = count / 60) |> 
+  mutate(den_m2_over2 = den_m2 * prop_over_2) |> 
+  select(!c(tot_sized, over2cm, prop_over_2)) |> 
+  mutate(den_m2_incl_over2 = if_else(
+    is.na(den_m2_over2), den_m2, den_m2_over2)
+         )
 ```
 
 ```{r combine CDFW data and PISCO data}
@@ -412,6 +416,9 @@ ggplot(rcca_psu_den_mean, aes(x = year, y = mean_den, color = site)) +
   geom_point(size = 4) +
   geom_line()
 
+## RCCA size info
+# Fort Ross only.
+
 ## Add RCCA to CDFW and PISCO
 cdfw_pisco_rcca_psu_mean_den <- rbind(cdfw_pisco_psu_mean_den, rcca_psu_den_mean)
 ```
@@ -452,6 +459,16 @@ ggplot(cdfw_pisco_rcca_gfa_psu_mean_den, aes(x = year, y = mean_den, color = sou
   theme_bw() +
   theme(legend.position = c(.17, .5), axis.text.x = element_text(angle = 40, hjust = 1, vjust = 1), axis.ticks.x = element_line(), panel.grid = element_blank()) +
   ggtitle('Purple sea urchin densities')
+
+# GFA size data
+gfa_psu_den 
+
+prop_over_2_sum_gfa <- read_csv('prop_over2_sum_gfa.csv') # from subtidal_swath.Rmd script.
+
+psu_den_prop2_gfa <- full_join(gfa_psu_den, prop_over_2_sum_gfa) |> 
+  filter(!is.na(prop_over_2)) |> 
+  mutate(den_m2_over2 = den_m2_corrected * prop_over_2) |> 
+  select(!c(prop_over_2))
 
 ```
 
@@ -609,6 +626,54 @@ all_groups_psu_over2_sum |>
 
 # How to display site specific data when the historical data doesn't have that?
 # Could display site-specific where it exists. So everything but PISCO has that I think!
+```
+
+```{r using transect-level size data to scale urchin densities}
+# Raw datasets with transect-level detail
+cdfw_psu_den_simple <- cdfw_psu_den_raw |> # no size data available, but this is what I will combine. Most recent year is 2023 at TC and OC. 2022 for FRC.
+  mutate(den_m2_incl_over2 = density_m2) |> 
+  select(year, site, den_m2_incl_over2) |> 
+  mutate(source = 'CDFW')
+  
+pisco_psu_den_simple <- psu_den_prop2_pisco |> 
+  select(year, den_m2_incl_over2) |> # PISCO has urchin size data from 2017, 2018, and 2024 for OC only.
+  mutate(site = 'Ocean', source = 'PISCO')
+
+gfa_psu_den_simple <- psu_den_prop2_gfa |> # GFA has urchin size data for 2021, 2022, 2023, 2024, and 2025.
+  mutate(den_m2_incl_over2 = den_m2_over2) |> 
+  select(year, site, den_m2_incl_over2)
+
+# Calculate mean annual densities per year including all sources. Copied from above but now use over2cm data where it exists!
+#### STILL NEEDS RCCA SIZES #####
+all_groups_sites_psu_raw_over2 <- bind_rows(cdfw_psu_den_simple, pisco_psu_den_simple, gfa_psu_den_simple) |> 
+  mutate(Site = if_else(site %in% c('TC', 'Timber Cove'), 'Timber', site)) |> 
+  mutate(Site = if_else(site %in% c('OC', 'Ocean Cove'), 'Ocean', Site)) |> 
+  mutate(Site = if_else(site %in% c('SPnotake', 'Gerstle Cove'), 'Gerstle', Site)) |> 
+  mutate(Site = if_else(site %in% c('FR'), 'Fort Ross', Site)) |> 
+  filter(Site %in% c('Fort Ross', 'Timber', 'Gerstle', 'Ocean'))
+
+psu_icon <- readPNG("C:/Users/Gina.Contolini/Documents/GFA_Kelp_Restoration/psu_icon.png", native = TRUE)
+
+# plot using raw data and SEs.
+(psu_den_over2_plot <- 
+  all_groups_sites_psu_raw_over2 |> 
+  group_by(year, Site) |> 
+  summarise(mean_den = mean(den_m2_incl_over2 ), sd = sd(den_m2_incl_over2 ), n = n()) |> 
+  mutate(se = sd / sqrt(n)) |> 
+  filter(year > 2005 & year < 2026) |> 
+  ggplot(aes(x = year, y = mean_den, color = Site)) +
+  geom_rect(aes(xmin = 2022.5, xmax = Inf, ymin = -Inf, ymax = Inf), fill = 'grey90', show.legend = FALSE, color = NULL) +
+  geom_vline(xintercept = 2013, color = 'plum', linewidth = 4) +
+  geom_errorbar(aes(ymin = mean_den - se, ymax = mean_den + se, width = 0), alpha = 0.5, position = position_dodge(0.5)) +
+  geom_point(size = 4, position = position_dodge(0.5)) +
+  geom_line(position = position_dodge(0.5)) +
+  scale_color_manual(values = viridis) +
+  labs(y = bquote(paste('Purple urchin density (# ',~m^-2, ')')), x = ' ') +
+  scale_x_continuous(breaks = seq(2006, 2025, 1)) +
+  theme_bw() +
+  theme(legend.position = c(.09, .70), axis.text.x = element_text(angle = 40, hjust = 1, vjust = 1), axis.ticks.x = element_line(), panel.grid = element_blank()) +
+  inset_element(p = psu_icon, left = 0.7,bottom = 0.7, right = 0.52, top = 0.95)
+)
 ```
 
 # Repeat with subtidal bull kelp densities

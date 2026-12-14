@@ -805,7 +805,7 @@ swath_target_den %>%
 # Note as of 2026-05-11 I have not included 2021 urchin sizes yet. It's called swath_target_21 but I didn't scuplt the sizes into it yet because density is more important.
 kelpurs_pur <- swath_target_21 %>% 
   dplyr::filter(survey_type %in% c('KELPUR', 'KELPUR-GFA') & classcode == 'STRPUR') %>% 
-  dplyr::select(site, subsite, `1_cm_count`:`31_cm_count`)
+  dplyr::select(year, site, subsite, transect_ID, `1_cm_count`:`31_cm_count`)
 
 # Check distribution of urchin sizes. Histogram? Rarefaction is number of species by sample size. We could try number of sizes by sample size, but there aren't that many sizes, so I don't think that would be useful. I think we want to compare distributions. A Kolmogorov-Smirnov test tests for differences in distribution. Maybe we can pool all kelpur sizes and all target sizes so sample size is larger and compare totals.
 
@@ -814,15 +814,15 @@ kelpurs_pur <- swath_target_21 %>%
 # histogram doesn't really work because the data aren't continuous since we binned the sizes.
 
 kelpurs_pur_tot_counts <- pivot_longer(kelpurs_pur, cols = `1_cm_count`:`31_cm_count`, names_to = 'size', values_to = 'count') %>% 
-  dplyr::filter(!count == 0) %>% # remove zeros bc I don't want those in the graph
+  # dplyr::filter(!count == 0) %>% # remove zeros bc I don't want those in the graph
   dplyr::mutate(size = gsub('_cm_count', '', size)) %>% # remove "_cm_count" from the values in size
   dplyr::mutate(size = as.numeric(size)) %>% # make sizes numbers
-  dplyr::group_by(size) %>% 
-  dplyr::summarise(count_sum = sum(count))
+  dplyr::group_by(year, site, transect_ID, size) %>% 
+  dplyr::summarise(count_sum = sum(count, na.rm = TRUE))
 
-ggplot(kelpurs_pur_tot_counts, aes(x = size, y = count_sum)) +
+ggplot(kelpurs_pur_tot_counts |> filter(!count_sum == 0) |> filter(site %in% c('Fort Ross', 'Gerstle', 'Ocean', 'Timber')), aes(x = size, y = count_sum, fill = site)) +
   geom_col() + 
-  scale_x_continuous(breaks = 1:8) +
+  scale_x_continuous(breaks = 1:11) +
   ggtitle('KELPUR surveys purple urchin sizes') +
   labs(x = 'Size (cm)', y = 'Count') +
   my_theme
@@ -874,6 +874,36 @@ wilcox_size_samples <- bind_rows(
 
 # try rank sum test, Mann_whitney U test. R calls it the wilcox test.
 wilcox.test(size ~ survey, data = wilcox_size_samples) # P was consistently lower than 0.05 for different random samples of the kelpur data. So I think I can conclude there are differences in the center of the data. It looks like URCHIN surveys find a larger portion of the larger urchins. 
+
+# Combined size data for calculating proportion over 2 cm.
+psu_size_tot_n_gfa <- swath_target_21 %>% 
+  dplyr::filter(classcode == 'STRPUR') %>% 
+  dplyr::select(year, site, subsite, transect_ID, `1_cm_count`:`31_cm_count`) |> 
+  pivot_longer(cols = `1_cm_count`:`31_cm_count`, names_to = 'size', values_to = 'count') %>% 
+  dplyr::mutate(size = gsub('_cm_count', '', size)) %>% # remove "_cm_count" from the values in size
+  dplyr::mutate(size = as.numeric(size)) %>% # make sizes numbers
+  dplyr::group_by(year, site, transect_ID, size) %>% 
+  dplyr::summarise(count_sum = sum(count, na.rm = TRUE)) |> 
+  group_by(year, site, transect_ID) |> 
+  summarise(tot_n = sum(count_sum)) # total number of urchin sized per transect.
+
+psu_size_over2_n_gfa <- swath_target_21 %>% 
+  dplyr::filter(classcode == 'STRPUR') %>% 
+  dplyr::select(year, site, subsite, transect_ID, `1_cm_count`:`31_cm_count`) |> 
+  pivot_longer(cols = `1_cm_count`:`31_cm_count`, names_to = 'size', values_to = 'count') %>% 
+  dplyr::mutate(size = gsub('_cm_count', '', size)) %>% # remove "_cm_count" from the values in size
+  dplyr::mutate(size = as.numeric(size)) %>% # make sizes numbers
+  filter(size > 2) |> # over 2 cm urchins
+  select(year, site, transect_ID, size, count) |> 
+  group_by(year, site, transect_ID) |> 
+  summarise(over2_n = sum(count, na.rm = T))
+
+prop_over_2_sum_gfa <- full_join(psu_size_tot_n_gfa, psu_size_over2_n_gfa) |> 
+  mutate(prop_over_2 = over2_n / tot_n) |> 
+  select(site, year, transect_ID, prop_over_2) 
+
+write_csv(prop_over_2_sum_gfa, 'prop_over2_sum_gfa.csv') # write it to use in other scripts
+
 ```
 
 ```{r fig.cap = "Distribution of purple urchin densities per site over time. Gerstle and Ocean are control sites. Labels on boxes indicate medians. The upper and lower hinges correspond to the first and third quartiles. Whiskers extend to 1.5 * the interquartile range. Data outside the whiskers (outliers) are shown as points. Survey type differed between years, where URCHIN surveys were performed only in 2023. Sample sizes indicated in the table."}
@@ -881,7 +911,7 @@ wilcox.test(size ~ survey, data = wilcox_size_samples) # P was consistently lowe
 # So just try plotting urchin density per site in a big bar comparison.
 swath_target_den_purp <- swath_target_den %>% 
   dplyr::filter(classcode == 'STRPUR') %>% 
-  dplyr::filter(!subsite %in% c('kelp bed by beach'))# not the shallow kelp bed
+  dplyr::filter(!subsite %in% c('kelp bed by beach'))# not the shallow kelp bed, transects 36 and 37
   
 medianpsu <- swath_target_den_purp %>% 
   dplyr::group_by(year, site) %>% 
