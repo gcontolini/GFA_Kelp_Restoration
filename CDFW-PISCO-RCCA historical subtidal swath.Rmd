@@ -265,31 +265,71 @@ pisco_kelp_den %>%
 ```{r PISCO urchin sizes}
 glimpse(sizes_pisco)
 
-samplep <- sizes_pisco %>% filter(!is.na(size)) %>%  filter(classcode == 'STRPURAD') %>% head()
-samplep %>% 
-  uncount(weights = count)
+strpur_sizes_pisco <- sizes_pisco |>
+  filter(str_detect(classcode, 'STRPUR')) |> # any classcode that starts with STRPUR (STRPURAD, STRPURREC)
+  filter(site == 'SALT_POINT_REFERENCE_5') |> 
+  filter(!is.na(size))
 
-strpur_sizes_pisco <- sizes_pisco %>% 
-  filter(str_detect(classcode, 'STRPUR')) %>% 
-  filter(!is.na(size)) %>% 
-  filter(site %in% close_sites) %>%  # only sites that interest us
-  uncount(weights = count) %>% #28.7k rows. ok
-  mutate(year = as.factor(year))
+# uncount so each urchin is a row
+strpur_sizes_pisco_uncount <- strpur_sizes_pisco |> 
+  select(year, count, size) |> 
+  uncount(count) |> 
+  mutate(year = factor(year))
 
 # create table of medians to paste on boxplots
-strpur_sizes_medians <- strpur_sizes_pisco %>% 
+strpur_sizes_medians <- strpur_sizes_pisco_uncount %>% 
   group_by(year) %>% 
   summarise(median = median(size, na.rm = T), n = n()) %>% 
   mutate(y_pos = median + 0.4)
 
 # plot sizes in boxplots by sites and year
-ggplot(strpur_sizes_pisco, aes(x = year, y = size)) +
+ggplot(strpur_sizes_pisco_uncount, aes(x = year, y = size)) +
   geom_boxplot() +
   scale_y_continuous(breaks = seq(0, 10, 1)) +
-  geom_text(data = strpur_sizes_medians, aes(label = median), y = strpur_sizes_medians$y_pos, parse = TRUE)
+  geom_text(data = strpur_sizes_medians, aes(label = median), y = strpur_sizes_medians$y_pos, parse = TRUE) +
+  ggtitle('raw urchin sizing at Salt Point Ref 5')
 
-# it looks like they only recorded sizing in 2011, 2017, 2018, and 2024. Yea that's right because those are the only years with any STRPUR data!
+# it looks like they only recorded sizing in 2017, 2018, and 2024 at Salt Point Ref 5. 
 
+## Figure out how to combine sizing with densities so I can multiply density by the proportion over 2 cm.
+### Total number of sized urchins
+psu_tot_sized_pisco <- sizes_pisco %>% 
+  filter(site == 'SALT_POINT_REFERENCE_5') |> # only OC
+  filter(str_detect(classcode, 'STRPUR')) %>% # any classcode that starts with STRPUR (STRPURAD, STRPURREC)
+  filter(!is.na(size)) |> 
+  select(year, month, day, zone, transect, classcode, size, depth) |> 
+  group_by(year, month, day, zone, transect) |> 
+  summarise(tot_sized = n()) # total number of sized urchins
+  # number of urchins > 2 cm
+  # ratio > 2 cm / total
+ 
+### Number of urchins > 2 cm
+psu_over2_pisco <- sizes_pisco %>% 
+  filter(site == 'SALT_POINT_REFERENCE_5') |> # only OC
+  filter(str_detect(classcode, 'STRPUR')) %>% # any classcode that starts with STRPUR (STRPURAD, STRPURREC)
+  filter(!is.na(size)) |> 
+  filter(size > 2) |> 
+  select(year, month, day, zone, transect, classcode, size, depth) |> 
+  group_by(year, month, day, zone, transect) |> 
+  summarise(over2cm = n()) # number of urchins > 2 cm
+  
+psu_over2ratio_pisco <- full_join(psu_tot_sized_pisco, psu_over2_pisco) |> 
+  mutate(prop_over_2 = over2cm / tot_sized) |> 
+  mutate(transect = as.character(transect))
+  
+# ratio > 2 cm / total
+
+# Six transects in each year have urchin sizing. Which transects?
+# calculate proportion of urchins > 2 cm per transect.
+
+psu_pisco_count_prop2 <- swath_pisco %>% # years 2010 and 2011 won't have size info. Just 17, 18, and 24.
+  filter(site == 'SALT_POINT_REFERENCE_5')  %>% 
+  filter(str_detect(classcode, 'STRPUR')) |> 
+  filter(LOOKEDFOR == 'yes') |> 
+  select(year, month, day, zone, transect, count) |> 
+  left_join(psu_over2ratio_pisco) |> 
+  mutate(density_m2 = count / 60) |> 
+  mutate(density_over2_m2 = density_m2 * prop_over_2)
 ```
 
 ```{r combine CDFW data and PISCO data}
