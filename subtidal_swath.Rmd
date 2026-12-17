@@ -796,7 +796,27 @@ swath_target_den %>%
   rename(KELPUR = KELPURs) |> 
   replace_na(list(AbU = 0, algae_swath = 0, invert_swath = 0, URCHIN = 0)) |> 
   flextable() %>% 
-  flextable::set_caption("Number of survey types completed by month and site") # I can't figure out how to alphabetize the survey_types. Seems pretty basic but is very broken. 
+  flextable::set_caption("Number of survey types completed by year and site") # I can't figure out how to alphabetize the survey_types. Seems pretty basic but is very broken. 
+
+## What are the transect_IDs of the PISCO surveys for the manuscript?
+swath_target_den %>%
+  filter(site %in% c('Fort Ross', 'Timber', 'Ocean', 'Gerstle')) |> 
+  filter(year %in% c('2021', '2022', '2023', '2024', '2025')) |> 
+  count(year, site, survey_type, transect_ID) |> 
+  # filter(!survey_type == 'URCHIN') |> # remove URCHIN
+  count(year, site, survey_type)  %>% 
+  pivot_wider(names_from = survey_type, values_from = n) |> 
+  replace_na(list(`KELPUR-GFA` = 0, KELPUR = 0, AbU = 0, algae_swath = 0, invert_swath = 0, URCHIN = 0)) |> 
+  flextable() 
+
+##
+pisco_transects <- swath_target_den %>%
+  filter(site %in% c('Fort Ross', 'Timber', 'Ocean', 'Gerstle')) |> 
+  filter(year %in% c('2021', '2022', '2023', '2024', '2025')) |> 
+  filter(survey_type == 'invert_swath') 
+unique(pisco_transects$transect_ID) # these are the appropriate transect_IDs I believe. How many? 79 Does that match the table I just made?
+# 10+2+7+8+8+6+4+6+6+9+6+6 # = 78 WHY?? Oh there was one extra KELPUR survey at OC in 2025! so if I just find all the transect_IDs for invert or algae swaths, that should be 78 and that's what we need.
+
 ```
 
 # Purple urchin analyses
