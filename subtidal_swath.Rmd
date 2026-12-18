@@ -919,7 +919,9 @@ psu_size_over2_n_gfa <- swath_target_21 %>%
   summarise(over2_n = sum(count, na.rm = T))
 
 prop_over_2_sum_gfa <- full_join(psu_size_tot_n_gfa, psu_size_over2_n_gfa) |> 
-  mutate(prop_over_2 = over2_n / tot_n) |> 
+  mutate(prop_over_2 = if_else(
+    over2_n == 0, 0, over2_n / tot_n)
+          )|> 
   select(site, year, transect_ID, prop_over_2) 
 
 write_csv(prop_over_2_sum_gfa, 'prop_over2_sum_gfa.csv') # write it to use in other scripts
