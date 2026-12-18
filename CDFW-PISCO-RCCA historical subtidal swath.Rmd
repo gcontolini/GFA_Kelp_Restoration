@@ -196,8 +196,8 @@ cdfw_den_complete %>%
 close_sites <- c('SALT_POINT_MPA_2', 'SALT_POINT_MPA_3', 'SALT_POINT_REFERENCE_1', 'SALT_POINT_REFERENCE_2', 'SALT_POINT_REFERENCE_3', 'SALT_POINT_REFERENCE_4', 'SALT_POINT_REFERENCE_5')
 
 pisco_psu_den_raw <- swath_pisco %>% 
-  filter(site %in% close_sites)  %>% 
-  filter(classcode == 'STRPURAD') %>% 
+  filter(site == 'SALT_POINT_REFERENCE_5')  %>% 
+  filter(str_detect(classcode, 'STRPUR')) |> # any classcode that starts with STRPUR (STRPURAD, STRPURREC)
   group_by(year, month, day, site, zone, transect, classcode) %>% 
   summarise(tot_count = sum(count, na.rm = T)) %>% 
   mutate(density_m2 = tot_count / 60) %>% 
@@ -207,8 +207,8 @@ pisco_psu_den_raw <- swath_pisco %>%
 
 # PSU densities
 pisco_psu_den <- swath_pisco %>% 
-  filter(site %in% close_sites)  %>% 
-  filter(classcode == 'STRPURAD') %>% 
+  filter(site == 'SALT_POINT_REFERENCE_5')  %>% 
+  filter(str_detect(classcode, 'STRPUR')) |> # any classcode that starts with STRPUR (STRPURAD, STRPURREC)
   group_by(year, month, day, site, zone, transect, classcode) %>% 
   summarise(tot_count = sum(count, na.rm = T)) %>% 
   mutate(tot_den_m2 = tot_count / 60) %>% 
@@ -324,7 +324,7 @@ psu_over2ratio_pisco <- full_join(psu_tot_sized_pisco, psu_over2_pisco) |>
 
 psu_den_prop2_pisco <- swath_pisco %>% # years 2010 and 2011 won't have size info. Just 17, 18, and 24.
   filter(site == 'SALT_POINT_REFERENCE_5')  %>% 
-  filter(str_detect(classcode, 'STRPUR')) |> 
+  filter(str_detect(classcode, 'STRPUR')) |> # 64 rows, but I think it should have 116. #***
   filter(LOOKEDFOR == 'yes') |> 
   select(year, month, day, zone, transect, count) |> 
   left_join(psu_over2ratio_pisco) |> 
@@ -465,8 +465,8 @@ gfa_psu_den
 
 prop_over_2_sum_gfa <- read_csv('prop_over2_sum_gfa.csv') # from subtidal_swath.Rmd script.
 
-psu_den_prop2_gfa <- full_join(gfa_psu_den, prop_over_2_sum_gfa) |> 
-  filter(!is.na(prop_over_2)) |> 
+psu_den_prop2_gfa <- left_join(gfa_psu_den, prop_over_2_sum_gfa) |> 
+  filter(is.na(prop_over_2)) |> 
   mutate(den_m2_over2 = den_m2_corrected * prop_over_2) |> 
   select(!c(prop_over_2))
 
@@ -485,7 +485,7 @@ all_groups_sites_psu_raw <- bind_rows(cdfw_psu_den_raw, pisco_psu_den_raw, rcca_
   mutate(Site = if_else(site %in% c('OC', 'Ocean Cove', 'SALT_POINT_REFERENCE_5'), 'Ocean', Site)) |> 
   mutate(Site = if_else(site %in% c('SPnotake', 'Gerstle Cove'), 'Gerstle', Site)) |> 
   mutate(Site = if_else(site %in% c('FR'), 'Fort Ross', Site)) |> 
-  filter(Site %in% c('Timber', 'Fort Ross', 'Ocean', 'Gerstle'))
+  filter(Site %in% c('Timber', 'Fort Ross', 'Ocean', 'Gerstle')) # removes Shell, Pebble, Stillwater
 
 # combine summarized data.
 all_groups_sites_psu_mean <- cdfw_pisco_rcca_gfa_psu_mean_den |> 
@@ -530,7 +530,7 @@ psu_icon <- readPNG("C:/Users/Gina.Contolini/Documents/GFA_Kelp_Restoration/psu_
   geom_vline(xintercept = 2013, color = 'plum', linewidth = 4) +
   geom_errorbar(aes(ymin = mean_den - se, ymax = mean_den + se, width = 0), alpha = 0.5, position = position_dodge(0.5)) +
   geom_point(size = 4, position = position_dodge(0.5)) +
-  geom_line() +
+  geom_line(position = position_dodge(0.5)) +
   scale_color_manual(values = viridis) +
   labs(y = bquote(paste('Purple urchin density (# ',~m^-2, ')')), x = ' ') +
   scale_x_continuous(breaks = seq(2006, 2025, 1)) +
@@ -540,10 +540,10 @@ psu_icon <- readPNG("C:/Users/Gina.Contolini/Documents/GFA_Kelp_Restoration/psu_
 )
 
 # How to display site specific data when the historical data doesn't have that?
-# Could display site-specific where it exists. So everything but PISCO has that I think!
+# Could display site-specific where it exists. So everything but CDFW has that I think!
 ```
 
-```{r same as above but scaling to proportion of urchins over 2 cm}
+```{r same as above but scaling to proportion of urchins over 2 cm, include = FALSE}
 ## Using proportion for the whole year at each site.
 ## Next step is probably to scale each individual transect to the proportion over 2 so I can get error bars.
 # all_groups_sites_psu_raw
@@ -630,33 +630,44 @@ all_groups_psu_over2_sum |>
 
 ```{r using transect-level size data to scale urchin densities}
 # Raw datasets with transect-level detail
-cdfw_psu_den_simple <- cdfw_psu_den_raw |> # no size data available, but this is what I will combine. Most recent year is 2023 at TC and OC. 2022 for FRC.
+cdfw_psu_den_inclover2 <- cdfw_psu_den_raw |> # no size data available, but this is what I will combine. Most recent year is 2023 at TC and OC. 2022 for FRC.
   mutate(den_m2_incl_over2 = density_m2) |> 
   select(year, site, den_m2_incl_over2) |> 
   mutate(source = 'CDFW')
   
-pisco_psu_den_simple <- psu_den_prop2_pisco |> 
+# add over 2 densities to existing densities where sizes weren't measured
+# pisco_psu_den_raw 
+pisco_psu_den_inclover2 <- psu_den_prop2_pisco |> # This is only Ocean Cove.
   select(year, den_m2_incl_over2) |> # PISCO has urchin size data from 2017, 2018, and 2024 for OC only.
   mutate(site = 'Ocean', source = 'PISCO')
 
-gfa_psu_den_simple <- psu_den_prop2_gfa |> # GFA has urchin size data for 2021, 2022, 2023, 2024, and 2025.
+gfa_psu_den_inclover2 <- psu_den_prop2_gfa |> # GFA has urchin size data for 2021, 2022, 2023, 2024, and 2025. This is significantly smaller than the raw densities, which is wrong.
   mutate(den_m2_incl_over2 = den_m2_over2) |> 
   select(year, site, den_m2_incl_over2)
 
+rcca_psu_den_inclover2 <- rcca_psu_den_raw |> rename(den_m2_incl_over2 = density_m2) |> select(!source) ## THIS DOES NOT ACTUALLY INCLUDE SIZE-CORRECTED DENSITIES YET!!!
+
 # Calculate mean annual densities per year including all sources. Copied from above but now use over2cm data where it exists!
 #### STILL NEEDS RCCA SIZES #####
-all_groups_sites_psu_raw_over2 <- bind_rows(cdfw_psu_den_simple, pisco_psu_den_simple, gfa_psu_den_simple) |> 
-  mutate(Site = if_else(site %in% c('TC', 'Timber Cove'), 'Timber', site)) |> 
+all_groups_sites_psu_raw_over2 <- bind_rows(cdfw_psu_den_inclover2, pisco_psu_den_inclover2, gfa_psu_den_inclover2, rcca_psu_den_inclover2) |> 
+  mutate(Site = if_else(site %in% c('FR'), 'Fort Ross', site)) |> 
+  mutate(Site = if_else(site %in% c('TC', 'Timber Cove'), 'Timber', Site)) |> 
   mutate(Site = if_else(site %in% c('OC', 'Ocean Cove'), 'Ocean', Site)) |> 
   mutate(Site = if_else(site %in% c('SPnotake', 'Gerstle Cove'), 'Gerstle', Site)) |> 
-  mutate(Site = if_else(site %in% c('FR'), 'Fort Ross', Site)) |> 
   filter(Site %in% c('Fort Ross', 'Timber', 'Gerstle', 'Ocean'))
+
+## Compare this new tibble with the old one that didn't scale density to urchin size because the new tibble seems to have lots of missing data.
+
+all_groups_sites_psu_raw # old. 1317 rows
+# made up of cdfw_psu_den_raw (653 rows), pisco_psu_den_raw (64 rows), rcca_psu_den_raw (402 rows), gfa_psu_den_raw (198 with just ms sites) = 1317
+
+all_groups_sites_psu_raw_over2 # new 1317 rows THIS MATCHES HOORAY!!!!
+# made up of cdfw_psu_den_inclover2 (653 rows), pisco_psu_den_inclover2 (64 rows), gfa_psu_den_inclover2 (233 rows) and I haven't added RCCA yet.
 
 psu_icon <- readPNG("C:/Users/Gina.Contolini/Documents/GFA_Kelp_Restoration/psu_icon.png", native = TRUE)
 
 # plot using raw data and SEs.
-(psu_den_over2_plot <- 
-  all_groups_sites_psu_raw_over2 |> 
+all_groups_sites_psu_raw_over2 |> 
   group_by(year, Site) |> 
   summarise(mean_den = mean(den_m2_incl_over2 ), sd = sd(den_m2_incl_over2 ), n = n()) |> 
   mutate(se = sd / sqrt(n)) |> 
@@ -673,7 +684,92 @@ psu_icon <- readPNG("C:/Users/Gina.Contolini/Documents/GFA_Kelp_Restoration/psu_
   theme_bw() +
   theme(legend.position = c(.09, .70), axis.text.x = element_text(angle = 40, hjust = 1, vjust = 1), axis.ticks.x = element_line(), panel.grid = element_blank()) +
   inset_element(p = psu_icon, left = 0.7,bottom = 0.7, right = 0.52, top = 0.95)
-)
+
+
+## Compare changes by site when scaling by size
+# Timber
+test_site = 'Timber'
+bind_rows(
+  all_groups_sites_psu_raw_over2 |> 
+  filter(Site == test_site) |> 
+  rename(psu_den_m2 = den_m2_incl_over2) |> 
+  mutate(source = 'Scaled_over2cm_when_possible') |> 
+  select(year, Site, psu_den_m2, source),
+all_groups_sites_psu_raw |> 
+  filter(Site == test_site) |> 
+  mutate(source = 'not_scaled_to_size') |> 
+  rename(psu_den_m2 = density_m2) |> 
+  select(year, Site, psu_den_m2, source)
+) |> 
+  group_by(year, Site, source) |> 
+  summarise(mean_psu_den = mean(psu_den_m2), n = n()) |> 
+  ggplot(aes(x = year, y = mean_psu_den, color = source)) +
+  geom_point()+
+  geom_line()+
+  ggtitle(test_site)
+
+# Fort Ross
+test_site = 'Fort Ross'
+bind_rows(
+  all_groups_sites_psu_raw_over2 |> 
+  filter(Site == test_site) |> 
+  rename(psu_den_m2 = den_m2_incl_over2) |> 
+  mutate(source = 'Scaled_over2cm_when_possible') |> 
+  select(year, Site, psu_den_m2, source),
+all_groups_sites_psu_raw |> 
+  filter(Site == test_site) |> 
+  mutate(source = 'not_scaled_to_size') |> 
+  rename(psu_den_m2 = density_m2) |> 
+  select(year, Site, psu_den_m2, source)
+) |> 
+  group_by(year, Site, source) |> 
+  summarise(mean_psu_den = mean(psu_den_m2), n = n()) |> 
+  ggplot(aes(x = year, y = mean_psu_den, color = source)) +
+  geom_point()+
+  geom_line()+
+  ggtitle(test_site)
+
+# Ocean
+test_site = 'Ocean'
+bind_rows(
+  all_groups_sites_psu_raw_over2 |> 
+  filter(Site == test_site) |> 
+  rename(psu_den_m2 = den_m2_incl_over2) |> 
+  mutate(source = 'Scaled_over2cm_when_possible') |> 
+  select(year, Site, psu_den_m2, source),
+all_groups_sites_psu_raw |> 
+  filter(Site == test_site) |> 
+  mutate(source = 'not_scaled_to_size') |> 
+  rename(psu_den_m2 = density_m2) |> 
+  select(year, Site, psu_den_m2, source)
+) |> 
+  group_by(year, Site, source) |> 
+  summarise(mean_psu_den = mean(psu_den_m2), n = n()) |> 
+  ggplot(aes(x = year, y = mean_psu_den, color = source)) +
+  geom_point()+
+  geom_line()+
+  ggtitle(test_site)
+
+# Gerstle
+test_site = 'Gerstle'
+bind_rows(
+  all_groups_sites_psu_raw_over2 |> 
+  filter(Site == test_site) |> 
+  rename(psu_den_m2 = den_m2_incl_over2) |> 
+  mutate(source = 'Scaled_over2cm_when_possible') |> 
+  select(year, Site, psu_den_m2, source),
+all_groups_sites_psu_raw |> 
+  filter(Site == test_site) |> 
+  mutate(source = 'not_scaled_to_size') |> 
+  rename(psu_den_m2 = density_m2) |> 
+  select(year, Site, psu_den_m2, source)
+) |> 
+  group_by(year, Site, source) |> 
+  summarise(mean_psu_den = mean(psu_den_m2), n = n()) |> 
+  ggplot(aes(x = year, y = mean_psu_den, color = source)) +
+  geom_point()+
+  geom_line()+
+  ggtitle(test_site)
 ```
 
 # Repeat with subtidal bull kelp densities
