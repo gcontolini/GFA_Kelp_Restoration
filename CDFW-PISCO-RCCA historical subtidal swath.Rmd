@@ -667,7 +667,7 @@ all_groups_sites_psu_raw_over2 # new 1317 rows THIS MATCHES HOORAY!!!!
 psu_icon <- readPNG("C:/Users/Gina.Contolini/Documents/GFA_Kelp_Restoration/psu_icon.png", native = TRUE)
 
 # plot using raw data and SEs.
-all_groups_sites_psu_raw_over2 |> 
+psu_2cm_scaled_plot <- all_groups_sites_psu_raw_over2 |> 
   group_by(year, Site) |> 
   summarise(mean_den = mean(den_m2_incl_over2 ), sd = sd(den_m2_incl_over2 ), n = n()) |> 
   mutate(se = sd / sqrt(n)) |> 
@@ -685,90 +685,67 @@ all_groups_sites_psu_raw_over2 |>
   theme(legend.position = c(.09, .70), axis.text.x = element_text(angle = 40, hjust = 1, vjust = 1), axis.ticks.x = element_line(), panel.grid = element_blank()) +
   inset_element(p = psu_icon, left = 0.7,bottom = 0.7, right = 0.52, top = 0.95)
 
-
 ## Compare changes by site when scaling by size
-# Timber
-test_site = 'Timber'
-bind_rows(
+over2_comparison <- bind_rows(
   all_groups_sites_psu_raw_over2 |> 
-  filter(Site == test_site) |> 
   rename(psu_den_m2 = den_m2_incl_over2) |> 
   mutate(source = 'Scaled_over2cm_when_possible') |> 
   select(year, Site, psu_den_m2, source),
 all_groups_sites_psu_raw |> 
-  filter(Site == test_site) |> 
   mutate(source = 'not_scaled_to_size') |> 
   rename(psu_den_m2 = density_m2) |> 
   select(year, Site, psu_den_m2, source)
 ) |> 
   group_by(year, Site, source) |> 
-  summarise(mean_psu_den = mean(psu_den_m2), n = n()) |> 
+  summarise(mean_psu_den = mean(psu_den_m2), n = n())
+
+# see which site-years actually changed
+over2_comparison |> pivot_wider(names_from = source, values_from = mean_psu_den) |> 
+  mutate(dif = not_scaled_to_size - Scaled_over2cm_when_possible) |> 
+  filter(!dif == 0)
+
+# Timber
+test_site = 'Timber'
+over2_comparison |> 
+  filter(Site == test_site) |> 
   ggplot(aes(x = year, y = mean_psu_den, color = source)) +
-  geom_point()+
-  geom_line()+
+  geom_point() +
+  geom_line() +
+  scale_x_continuous(breaks = 2000:2026) +
+  theme( axis.text.x = element_text(angle = 40, hjust = 1, vjust = 1)) +
   ggtitle(test_site)
 
 # Fort Ross
 test_site = 'Fort Ross'
-bind_rows(
-  all_groups_sites_psu_raw_over2 |> 
+over2_comparison|> 
   filter(Site == test_site) |> 
-  rename(psu_den_m2 = den_m2_incl_over2) |> 
-  mutate(source = 'Scaled_over2cm_when_possible') |> 
-  select(year, Site, psu_den_m2, source),
-all_groups_sites_psu_raw |> 
-  filter(Site == test_site) |> 
-  mutate(source = 'not_scaled_to_size') |> 
-  rename(psu_den_m2 = density_m2) |> 
-  select(year, Site, psu_den_m2, source)
-) |> 
-  group_by(year, Site, source) |> 
-  summarise(mean_psu_den = mean(psu_den_m2), n = n()) |> 
   ggplot(aes(x = year, y = mean_psu_den, color = source)) +
-  geom_point()+
-  geom_line()+
+  geom_point() +
+  geom_line( )+
+  scale_x_continuous(breaks = 2000:2026) +
+  theme( axis.text.x = element_text(angle = 40, hjust = 1, vjust = 1)) +
   ggtitle(test_site)
 
 # Ocean
 test_site = 'Ocean'
-bind_rows(
-  all_groups_sites_psu_raw_over2 |> 
+over2_comparison |> 
   filter(Site == test_site) |> 
-  rename(psu_den_m2 = den_m2_incl_over2) |> 
-  mutate(source = 'Scaled_over2cm_when_possible') |> 
-  select(year, Site, psu_den_m2, source),
-all_groups_sites_psu_raw |> 
-  filter(Site == test_site) |> 
-  mutate(source = 'not_scaled_to_size') |> 
-  rename(psu_den_m2 = density_m2) |> 
-  select(year, Site, psu_den_m2, source)
-) |> 
-  group_by(year, Site, source) |> 
-  summarise(mean_psu_den = mean(psu_den_m2), n = n()) |> 
   ggplot(aes(x = year, y = mean_psu_den, color = source)) +
-  geom_point()+
-  geom_line()+
+  geom_point() +
+  geom_line() +
+  scale_x_continuous(breaks = 2000:2026) +
+  theme( axis.text.x = element_text(angle = 40, hjust = 1, vjust = 1)) +
   ggtitle(test_site)
 
 # Gerstle
 test_site = 'Gerstle'
-bind_rows(
-  all_groups_sites_psu_raw_over2 |> 
+over2_comparison |> 
   filter(Site == test_site) |> 
-  rename(psu_den_m2 = den_m2_incl_over2) |> 
-  mutate(source = 'Scaled_over2cm_when_possible') |> 
-  select(year, Site, psu_den_m2, source),
-all_groups_sites_psu_raw |> 
-  filter(Site == test_site) |> 
-  mutate(source = 'not_scaled_to_size') |> 
-  rename(psu_den_m2 = density_m2) |> 
-  select(year, Site, psu_den_m2, source)
-) |> 
-  group_by(year, Site, source) |> 
-  summarise(mean_psu_den = mean(psu_den_m2), n = n()) |> 
   ggplot(aes(x = year, y = mean_psu_den, color = source)) +
-  geom_point()+
-  geom_line()+
+  geom_point() +
+  geom_line() +
+  scale_x_continuous(breaks = 2000:2026) +
+  theme( axis.text.x = element_text(angle = 40, hjust = 1, vjust = 1)) +
   ggtitle(test_site)
 ```
 
@@ -812,7 +789,7 @@ kelp_icon <- readPNG("C:/Users/Gina.Contolini/Documents/GFA_Kelp_Restoration/kel
   scale_color_manual(values = viridis) +
   geom_point(size = 4, position = position_dodge(0.5)) +
   geom_line(position = position_dodge(0.5))+
-  labs(y = bquote(paste('Bull kelp and kelp recruit density (#  ',~m^-2, ')')), x = 'Year') +
+  labs(y = bquote(paste('Bull kelp and kelp recruit density (# ',~m^-2, ')')), x = 'Year') +
   scale_x_continuous(breaks = seq(2006, 2025, 1)) +
   # coord_cartesian(ylim = c(0, 5)) + # prevents the scale from showing the full error bar
   theme_bw() +
@@ -824,7 +801,7 @@ kelp_icon <- readPNG("C:/Users/Gina.Contolini/Documents/GFA_Kelp_Restoration/kel
 ```{r combined two panel plot}
 
 ggpubr::ggarrange(psu_den_plot, kelp_den_plot, ncol = 1, labels = c('a', 'b'))
-
+ggpubr::ggarrange(psu_2cm_scaled_plot, kelp_den_plot, ncol = 1, labels = c('a', 'b'))
 ```
 
 ```{r table of sample sizes}
